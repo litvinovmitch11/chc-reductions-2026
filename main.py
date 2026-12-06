@@ -89,12 +89,23 @@ def double(x: int) -> int:
     return z
 
 
+Double = Function("Double", IntSort(), IntSort(), BoolSort())
+Iter = Function("Iter", IntSort(), IntSort(), IntSort(), BoolSort())
+
+
 def task_1_chc():
-    return []
+    x, i, z, res = Ints("x i z res")
+    return [
+        ForAll([x], Implies(x <= 0, Double(x, 0))),
+        ForAll([x], Implies(0 < x, Iter(x, 0, 0))),
+        ForAll([x, i, z], Implies(And(i < x, Iter(x, i, z)), Iter(x, i + 1, z + 2))),
+        ForAll([x, i, z], Implies(And(x <= i, Iter(x, i, z)), Double(x, z))),
+        ForAll([x, res], Implies(And(Double(x, res), x >= 0, res != 2 * x), False)),
+    ]
 
 
 def task_1_check(model, x: int, res: int) -> Optional[bool]:
-    return None
+    return evaluate(model.eval(Double(IntVal(x), IntVal(res))))
 
 
 ##################################################
@@ -110,12 +121,20 @@ def ack(m: int, n: int) -> int:
         return ack(m - 1, ack(m, n - 1))
 
 
-def task_2_chc():
-    return []
+Ack = Function("Ack", IntSort(), IntSort(), IntSort(), BoolSort())
 
+
+def task_2_chc():
+    m, n, tmp, res = Ints("m n tmp res")
+    return [
+        ForAll([m, n], Implies(m == 0, Ack(m, n, n + 1))),
+        ForAll([m, n, res], Implies(And(n == 0, Ack(m - 1, 1, res)), Ack(m, n, res))),
+        ForAll([m, n, tmp, res], Implies(And(m != 0, n != 0, Ack(m, n - 1, tmp), Ack(m - 1, tmp, res)), Ack(m, n, res))),
+        ForAll([m, n, res], Implies(And(m >= 0, n >= 0, Ack(m, n, res), res < n), False)),
+    ]
 
 def task_2_check(model, m: int, n: int, res: int) -> Optional[bool]:
-    return None
+    return evaluate(model.eval(Ack(IntVal(m), IntVal(n), IntVal(res))))
 
 
 ##################################################
@@ -132,12 +151,40 @@ def search_in_array(array: List[int], value: int) -> int:
     return -1
 
 
+IntArray = ArraySort(IntSort(), IntSort())
+Scan = Function("Scan", IntArray, IntSort(), IntSort(), IntSort(), BoolSort())
+Search = Function("Search", IntArray, IntSort(), IntSort(), IntSort(), BoolSort())
+
+
 def task_3_chc():
-    return []
+    array = Const("array", IntArray)
+    len, value, i, res = Ints("len value i res")
+    return [
+        ForAll([array, len, value], Implies(len >= 0, Scan(array, len, value, 0))),
+        ForAll([array, len, value, i], Implies(
+            And(Scan(array, len, value, i), i < len, array[i] == value),
+            Search(array, len, value, i),
+        )),
+        ForAll([array, len, value, i], Implies(
+            And(Scan(array, len, value, i), i < len, array[i] != value),
+            Scan(array, len, value, i + 1),
+        )),
+        ForAll([array, len, value, i], Implies(
+            And(Scan(array, len, value, i), i >= len),
+            Search(array, len, value, -1),
+        )),
+        ForAll([array, len, value, res], Implies(
+            And(Search(array, len, value, res), res != -1, Or(res < 0, res >= len, array[res] != value)),
+            False,
+        )),
+    ]
 
 
 def task_3_check(model, array: List[int], value: int, res: int) -> Optional[bool]:
-    return None
+    z3_array = K(IntSort(), IntVal(0))
+    for i, element in enumerate(array):
+        z3_array = Store(z3_array, i, element)
+    return evaluate(model.eval(Search(z3_array, IntVal(len(array)), IntVal(value), IntVal(res))))
 
 
 ##################################################
@@ -166,13 +213,27 @@ def recursive_simple(a: int, b: int) -> int:
     return res
 
 
+Good = Function("Good", IntSort(), IntSort(), BoolSort())
+Bad = Function("Bad", IntSort(), IntSort(), BoolSort())
+
+
 def task_4_chc():
-    return []
+    a, b = Ints("a b")
+    return [
+        ForAll([a, b], Implies(Or(a < 0, b < 0), Bad(a, b))),
+        ForAll([a, b], Implies(And(And(a >= 0, b >= 0), a < b, a < 17), Bad(a, b))),
+        ForAll([a, b], Implies(And(And(a >= 0, b >= 0), a < b, a >= 17), Good(a, b))),
+        ForAll([a, b], Implies(And(And(a >= 0, b >= 0), a > b, Good(a - 1, b)), Good(a, b))),
+        ForAll([a, b], Implies(And(And(a >= 0, b >= 0), a > b, Bad(a - 1, b)), Bad(a, b))),
+        ForAll([a, b], Implies(And(And(a >= 0, b >= 0), a == b, Good(a - 1, b - 2)), Good(a, b))),
+        ForAll([a, b], Implies(And(And(a >= 0, b >= 0), a == b, Bad(a - 1, b - 2)), Bad(a, b))),
+        ForAll([a, b], Implies(And(Good(a, b), Bad(a, b)), False)),
+    ]
 
 
 def task_4_check(model, a: int, b: int) -> Optional[bool]:
     """Значение слабейшего предусловия на (a, b): True — исключения не будет."""
-    return None
+    return evaluate(model.eval(Good(IntVal(a), IntVal(b))))
 
 
 ##################################################
